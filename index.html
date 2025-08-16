@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To Do List App</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to right, #a18cd1, #fbc2eb);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 350px;
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 1;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #6a4caf;
+        }
+
+        .input-area {
+            display: flex;
+            margin-bottom: 15px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #eee;
+            border-radius: 12px;
+            outline: none;
+        }
+
+        .input-area button {
+            margin-left: 10px;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 12px;
+            background: #6a4caf;
+            color: white;
+            cursor: pointer;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f6f6f6;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+        }
+
+        li.completed span {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        .btns button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            margin-left: 6px;
+        }
+
+        .btns .edit {
+            color: #6a4caf;
+        }
+
+        .btns .delete {
+            color: red;
+        }
+
+        .left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* Reward emoji */
+        .emoji {
+            position: fixed;
+            font-size: 32px;
+            animation: floatUp 2s ease forwards;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-150px) scale(1.6);
+            }
+        }
+
+        /* Motivasi text */
+        .motivation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 26px;
+            font-weight: bold;
+            color: #6a4caf;
+            opacity: 0;
+            animation: fadeText 2s ease forwards;
+            z-index: 10000;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes fadeText {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.1);
+            }
+
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>📋 To Do List</h2>
+        <div class="input-area">
+            <input type="text" id="taskInput" placeholder="Write a task...">
+            <button onclick="addTask()">Add</button>
+        </div>
+        <ul id="taskList"></ul>
+    </div>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const taskList = document.getElementById('taskList');
+
+        const emojis = ["❤️", "✨", "🌸", "🥰", "🐼", "💖", "🎉", "⭐"];
+        const messages = [
+            "Great! 🎉",
+            "You’re doing great 💪",
+            "Excellent! 🌟",
+            "Keep it up! ✨",
+            "Awesome job! ❤️"
+        ];
+
+        // Load dari localStorage
+        window.onload = () => {
+            let saved = JSON.parse(localStorage.getItem('tasks')) || [];
+            saved.forEach(t => renderTask(t.text, t.completed));
+        };
+
+        function saveTasks() {
+            let tasks = [];
+            document.querySelectorAll("#taskList li").forEach(li => {
+                tasks.push({
+                    text: li.querySelector("span").textContent,
+                    completed: li.classList.contains("completed")
+                });
+            });
+            localStorage.setItem("tasks", JSON.stringify(tasks));
+        }
+
+        function addTask() {
+            let text = taskInput.value.trim();
+            if (text === "") return;
+            renderTask(text, false);
+            taskInput.value = "";
+            saveTasks();
+        }
+
+        function renderTask(text, completed = false) {
+            let li = document.createElement("li");
+            if (completed) li.classList.add("completed");
+
+            // kiri: checkbox + text
+            let left = document.createElement("div");
+            left.className = "left";
+
+            let checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = completed;
+            checkbox.onchange = () => {
+                li.classList.toggle("completed", checkbox.checked);
+                if (checkbox.checked) showReward(); // reward saat dicentang
+                saveTasks();
+            };
+
+            let span = document.createElement("span");
+            span.textContent = text;
+
+            left.appendChild(checkbox);
+            left.appendChild(span);
+
+            // kanan: edit + delete
+            let btns = document.createElement("div");
+            btns.className = "btns";
+
+            let editBtn = document.createElement("button");
+            editBtn.className = "edit";
+            editBtn.textContent = "✏️";
+            editBtn.onclick = () => {
+                let newText = prompt("Edit task:", span.textContent);
+                if (newText) {
+                    span.textContent = newText;
+                    saveTasks();
+                }
+            };
+
+            let delBtn = document.createElement("button");
+            delBtn.className = "delete";
+            delBtn.textContent = "🗑️";
+            delBtn.onclick = () => {
+                li.remove();
+                saveTasks();
+            };
+
+            btns.appendChild(editBtn);
+            btns.appendChild(delBtn);
+
+            li.appendChild(left);
+            li.appendChild(btns);
+            taskList.appendChild(li);
+        }
+
+        function showReward() {
+            // munculin banyak emoji random
+            for (let i = 0; i < 8; i++) {
+                let emoji = document.createElement("div");
+                emoji.className = "emoji";
+                emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                emoji.style.left = (window.innerWidth / 2 + (Math.random() * 200 - 100)) + "px";
+                emoji.style.top = (window.innerHeight / 2 + (Math.random() * 50 - 25)) + "px";
+                document.body.appendChild(emoji);
+                setTimeout(() => emoji.remove(), 2000);
+            }
+
+            // munculin text motivcasi
+            let msg = document.createElement("div");
+            msg.className = "motivation";
+            msg.textContent = messages[Math.floor(Math.random() * messages.length)];
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 2000);
+        }
+    </script>
+</body>
+
+</html>
